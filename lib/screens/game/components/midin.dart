@@ -5,18 +5,21 @@ import 'package:flame/text.dart';
 import 'package:flutter/material.dart';
 import 'package:untitled/screens/game/cooking_game.dart';
 
-class MidinComponent extends SpriteComponent with TapCallbacks, HasGameRef<CookingGame>{
+class MidinComponent extends SpriteComponent
+    with TapCallbacks, HasGameRef<CookingGame> {
   final Vector2 rawMidinPosition;
+
   bool showLabel = false;
-  int quantity = 10;
   bool _isEmptySpriteSet = false;
 
-  MidinComponent(
-      this.rawMidinPosition
-      ):super(
+  MidinComponent(this.rawMidinPosition)
+      : super(
     size: Vector2(48 * 2.2, 48 * 2.2),
     anchor: Anchor.topLeft,
   );
+
+  /// Quantity always comes from InventoryManager
+  int get quantity => gameRef.inventory.getQuantity('midin');
 
   final TextPaint _textPaint = TextPaint(
     style: TextStyle(
@@ -27,10 +30,30 @@ class MidinComponent extends SpriteComponent with TapCallbacks, HasGameRef<Cooki
   );
 
   @override
-  Future<void> onLoad() async{
-    sprite = await Sprite.load('sprites/raw_midin.png');
+  Future<void> onLoad() async {
     position = rawMidinPosition;
     priority = 4;
+
+    if (quantity > 0) {
+      sprite = await Sprite.load('sprites/raw_midin.png');
+    } else {
+      sprite = await Sprite.load('sprites/empty_midin_plate.png');
+      size = Vector2(60 * 2.2, 60 * 2.2);
+      _isEmptySpriteSet = true;
+    }
+
+    gameRef.inventory.addListener(_inventoryChanged);
+  }
+
+  @override
+  void onRemove() {
+    gameRef.inventory.removeListener(_inventoryChanged);
+    super.onRemove();
+  }
+
+  void _inventoryChanged() {
+    // Inventory changed.
+    // update() will automatically handle sprite switching.
   }
 
   @override
@@ -40,28 +63,33 @@ class MidinComponent extends SpriteComponent with TapCallbacks, HasGameRef<Cooki
     if (showLabel) {
       _textPaint.render(
         canvas,
-        'Midin: ${quantity}',
-        Vector2(-5, 2), // offset above the sprite
+        'Midin: $quantity',
+        Vector2(-5, 2),
       );
     }
   }
 
   @override
   void onTapDown(TapDownEvent event) {
-    if(gameRef.showPan3){
-      print('midin clicked!');
-      if(quantity > 0){
-        showLabel = true;
-        quantity -= 1;
-        Future.delayed(const Duration(seconds: 2), () {
+    if (!gameRef.showPan3) return;
+
+    print('Midin clicked!');
+
+    if (gameRef.inventory.consume('midin')) {
+      showLabel = true;
+
+      Future.delayed(const Duration(seconds: 2), () {
+        if (isMounted) {
           showLabel = false;
-        });
-      }
+        }
+      });
 
       gameRef.placementState = PlacementState.placingMidin;
       gameRef.activeIngredient = this;
       gameRef.placeIngredientOnPan();
       gameRef.closeActiveTooltip();
+    } else {
+      print("❌ No midin left!");
     }
   }
 
@@ -69,18 +97,26 @@ class MidinComponent extends SpriteComponent with TapCallbacks, HasGameRef<Cooki
   void update(double dt) {
     super.update(dt);
 
-    if (quantity == 0 && !_isEmptySpriteSet) {
-      _isEmptySpriteSet = true;
-      _setEmptySprite();
+    if (quantity == 0) {
+      if (!_isEmptySpriteSet) {
+        _isEmptySpriteSet = true;
+        _setEmptySprite();
+      }
+    } else {
+      if (_isEmptySpriteSet) {
+        _isEmptySpriteSet = false;
+        _setMidinSprite();
+      }
     }
-
-    // if (quantity==0) {
-    //   showLabel = true;
-    // }
   }
 
   Future<void> _setEmptySprite() async {
     sprite = await Sprite.load('sprites/empty_midin_plate.png');
     size = Vector2(60 * 2.2, 60 * 2.2);
+  }
+
+  Future<void> _setMidinSprite() async {
+    sprite = await Sprite.load('sprites/raw_midin.png');
+    size = Vector2(48 * 2.2, 48 * 2.2);
   }
 }

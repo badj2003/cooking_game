@@ -5,21 +5,19 @@ import 'package:flame/text.dart';
 import 'package:flutter/material.dart';
 import 'package:untitled/screens/game/cooking_game.dart';
 
-import 'pan_component.dart';
-
-class SaltComponent extends SpriteComponent with TapCallbacks, HasGameRef<CookingGame>{
+class SaltComponent extends SpriteComponent with TapCallbacks, HasGameRef<CookingGame> {
   final Vector2 saltPosition;
-  bool showLabel = true;
-  int quantity = 10;
+  bool showLabel = false;
   bool _isEmptySpriteSet = false;
-  PanComponent? pan;
 
-  SaltComponent(
-      this.saltPosition
-      ):super(
+  SaltComponent(this.saltPosition)
+      : super(
     size: Vector2(48 * 1.2, 48 * 1.2),
     anchor: Anchor.topLeft,
   );
+
+  /// Quantity always comes from InventoryManager
+  int get quantity => gameRef.inventory.getQuantity('salt');
 
   final TextPaint _textPaint = TextPaint(
     style: TextStyle(
@@ -30,10 +28,30 @@ class SaltComponent extends SpriteComponent with TapCallbacks, HasGameRef<Cookin
   );
 
   @override
-  Future<void> onLoad() async{
-    sprite = await Sprite.load('sprites/salt.png');
+  Future<void> onLoad() async {
     position = saltPosition;
     priority = 4;
+
+    if (quantity > 0) {
+      sprite = await Sprite.load('sprites/salt.png');
+    } else {
+      sprite = await Sprite.load('sprites/empty_seasoning_bowl.png');
+      _isEmptySpriteSet = true;
+    }
+
+    // Listen for inventory updates
+    gameRef.inventory.addListener(_inventoryChanged);
+  }
+
+  @override
+  void onRemove() {
+    gameRef.inventory.removeListener(_inventoryChanged);
+    super.onRemove();
+  }
+
+  void _inventoryChanged() {
+    // Flame redraws every frame, so nothing is required here.
+    // The update() method will handle sprite changes automatically.
   }
 
   @override
@@ -43,32 +61,39 @@ class SaltComponent extends SpriteComponent with TapCallbacks, HasGameRef<Cookin
     if (showLabel) {
       _textPaint.render(
         canvas,
-        '${quantity}',
-        Vector2(22, -14), // offset above the sprite
+        '$quantity',
+        Vector2(22, -14),
       );
     }
   }
 
   @override
   void onTapDown(TapDownEvent event) {
-    if(gameRef.showPan4){
-      if (!gameRef.isPanTooltipActive) {
-        print("⚠️ No pan tooltip active!");
-        return;
-      }
+    if (!gameRef.showPan4) return;
 
-      print('salt clicked!');
+    if (!gameRef.isPanTooltipActive) {
+      print("No pan tooltip active!");
+      return;
+    }
 
-      if(quantity > 0){
-        quantity -= 1;
-      }
+    print("Salt clicked!");
 
-      if (gameRef.inventory.consume('salt')) {
-        gameRef.placementState = PlacementState.placingSalt;
-        gameRef.activeIngredient = this;
-        gameRef.placeIngredientOnPan();
-        gameRef.closeActiveTooltip();
-      }
+    // Consume one salt from inventory
+    if (gameRef.inventory.consume('salt')) {
+      showLabel = true;
+
+      Future.delayed(const Duration(seconds: 2), () {
+        if (isMounted) {
+          showLabel = false;
+        }
+      });
+
+      gameRef.placementState = PlacementState.placingSalt;
+      gameRef.activeIngredient = this;
+      gameRef.placeIngredientOnPan();
+      gameRef.closeActiveTooltip();
+    } else {
+      print("No salt left!");
     }
   }
 
@@ -76,17 +101,24 @@ class SaltComponent extends SpriteComponent with TapCallbacks, HasGameRef<Cookin
   void update(double dt) {
     super.update(dt);
 
-    if (quantity == 0 && !_isEmptySpriteSet) {
-      _isEmptySpriteSet = true;
-      _setEmptySprite();
+    if (quantity == 0) {
+      if (!_isEmptySpriteSet) {
+        _isEmptySpriteSet = true;
+        _setEmptySprite();
+      }
+    } else {
+      if (_isEmptySpriteSet) {
+        _isEmptySpriteSet = false;
+        _setSaltSprite();
+      }
     }
-
-    // if (quantity==0) {
-    //   showLabel = true;
-    // }
   }
 
   Future<void> _setEmptySprite() async {
     sprite = await Sprite.load('sprites/empty_seasoning_bowl.png');
+  }
+
+  Future<void> _setSaltSprite() async {
+    sprite = await Sprite.load('sprites/salt.png');
   }
 }

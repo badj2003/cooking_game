@@ -5,18 +5,21 @@ import 'package:flame/text.dart';
 import 'package:flutter/material.dart';
 import 'package:untitled/screens/game/cooking_game.dart';
 
-class BelacanComponent extends SpriteComponent with TapCallbacks, HasGameRef<CookingGame>{
+class BelacanComponent extends SpriteComponent
+    with TapCallbacks, HasGameRef<CookingGame> {
   final Vector2 belacanPosition;
+
   bool showLabel = false;
-  int quantity = 10;
   bool _isEmptySpriteSet = false;
 
-  BelacanComponent(
-      this.belacanPosition
-      ):super(
+  BelacanComponent(this.belacanPosition)
+      : super(
     size: Vector2(48 * 1.5, 48 * 1.5),
     anchor: Anchor.topLeft,
   );
+
+  /// Quantity always comes from InventoryManager
+  int get quantity => gameRef.inventory.getQuantity('belacan');
 
   final TextPaint _textPaint = TextPaint(
     style: TextStyle(
@@ -27,10 +30,30 @@ class BelacanComponent extends SpriteComponent with TapCallbacks, HasGameRef<Coo
   );
 
   @override
-  Future<void> onLoad() async{
-    sprite = await Sprite.load('sprites/belacan.png');
+  Future<void> onLoad() async {
     position = belacanPosition;
     priority = 4;
+
+    if (quantity > 0) {
+      sprite = await Sprite.load('sprites/belacan.png');
+    } else {
+      sprite = await Sprite.load('sprites/empty_belacan_bowl.png');
+      size = Vector2(60 * 1.5, 60 * 1.5);
+      _isEmptySpriteSet = true;
+    }
+
+    gameRef.inventory.addListener(_inventoryChanged);
+  }
+
+  @override
+  void onRemove() {
+    gameRef.inventory.removeListener(_inventoryChanged);
+    super.onRemove();
+  }
+
+  void _inventoryChanged() {
+    // Inventory changed.
+    // update() will handle sprite switching automatically.
   }
 
   @override
@@ -40,28 +63,33 @@ class BelacanComponent extends SpriteComponent with TapCallbacks, HasGameRef<Coo
     if (showLabel) {
       _textPaint.render(
         canvas,
-        'Belacan: ${quantity}',
-        Vector2(-2, -10), // offset above the sprite
+        'Belacan: $quantity',
+        Vector2(-2, -10),
       );
     }
   }
 
   @override
   void onTapDown(TapDownEvent event) {
-    if(gameRef.showPan2){
-      print('belacan clicked!');
-      if(quantity > 0){
-        showLabel = true;
-        quantity -= 1;
-        Future.delayed(const Duration(seconds: 2), () {
+    if (!gameRef.showPan2) return;
+
+    print('Belacan clicked!');
+
+    if (gameRef.inventory.consume('belacan')) {
+      showLabel = true;
+
+      Future.delayed(const Duration(seconds: 2), () {
+        if (isMounted) {
           showLabel = false;
-        });
-      }
+        }
+      });
 
       gameRef.placementState = PlacementState.placingBelacan;
       gameRef.activeIngredient = this;
       gameRef.placeIngredientOnPan();
       gameRef.closeActiveTooltip();
+    } else {
+      print("No belacan left!");
     }
   }
 
@@ -69,18 +97,26 @@ class BelacanComponent extends SpriteComponent with TapCallbacks, HasGameRef<Coo
   void update(double dt) {
     super.update(dt);
 
-    if (quantity == 0 && !_isEmptySpriteSet) {
-      _isEmptySpriteSet = true;
-      _setEmptySprite();
+    if (quantity == 0) {
+      if (!_isEmptySpriteSet) {
+        _isEmptySpriteSet = true;
+        _setEmptySprite();
+      }
+    } else {
+      if (_isEmptySpriteSet) {
+        _isEmptySpriteSet = false;
+        _setBelacanSprite();
+      }
     }
-
-    // if (quantity==0) {
-    //   showLabel = true;
-    // }
   }
 
   Future<void> _setEmptySprite() async {
     sprite = await Sprite.load('sprites/empty_belacan_bowl.png');
     size = Vector2(60 * 1.5, 60 * 1.5);
+  }
+
+  Future<void> _setBelacanSprite() async {
+    sprite = await Sprite.load('sprites/belacan.png');
+    size = Vector2(48 * 1.5, 48 * 1.5);
   }
 }

@@ -5,18 +5,19 @@ import 'package:flame/text.dart';
 import 'package:flutter/material.dart';
 import 'package:untitled/screens/game/cooking_game.dart';
 
-class SugarComponent extends SpriteComponent with TapCallbacks, HasGameRef<CookingGame>{
+class SugarComponent extends SpriteComponent with TapCallbacks, HasGameRef<CookingGame> {
   final Vector2 sugarPosition;
-  bool showLabel = true;
-  int quantity = 10;
+  bool showLabel = false;
   bool _isEmptySpriteSet = false;
 
-  SugarComponent(
-      this.sugarPosition
-      ):super(
+  SugarComponent(this.sugarPosition)
+      : super(
     size: Vector2(48 * 1.2, 48 * 1.2),
     anchor: Anchor.topLeft,
   );
+
+  /// Quantity comes directly from InventoryManager
+  int get quantity => gameRef.inventory.getQuantity('sugar');
 
   final TextPaint _textPaint = TextPaint(
     style: TextStyle(
@@ -26,12 +27,30 @@ class SugarComponent extends SpriteComponent with TapCallbacks, HasGameRef<Cooki
     ),
   );
 
-
   @override
-  Future<void> onLoad() async{
-    sprite = await Sprite.load('sprites/sugar.png');
+  Future<void> onLoad() async {
     position = sugarPosition;
     priority = 4;
+
+    if (quantity > 0) {
+      sprite = await Sprite.load('sprites/sugar.png');
+    } else {
+      sprite = await Sprite.load('sprites/empty_seasoning_bowl.png');
+      _isEmptySpriteSet = true;
+    }
+
+    gameRef.inventory.addListener(_inventoryChanged);
+  }
+
+  @override
+  void onRemove() {
+    gameRef.inventory.removeListener(_inventoryChanged);
+    super.onRemove();
+  }
+
+  void _inventoryChanged() {
+    // Inventory changed.
+    // update() will automatically switch the sprite if needed.
   }
 
   @override
@@ -41,30 +60,38 @@ class SugarComponent extends SpriteComponent with TapCallbacks, HasGameRef<Cooki
     if (showLabel) {
       _textPaint.render(
         canvas,
-        '${quantity}',
-        Vector2(20, -14), // offset above the sprite
+        '$quantity',
+        Vector2(20, -14),
       );
     }
   }
 
   @override
   void onTapDown(TapDownEvent event) {
-    if(gameRef.showPan4){
-      if (!gameRef.isPanTooltipActive) {
-        print("⚠️ No pan tooltip active!");
-        return;
-      }
+    if (!gameRef.showPan4) return;
 
-      print('sugar clicked!');
+    if (!gameRef.isPanTooltipActive) {
+      print("No pan tooltip active!");
+      return;
+    }
 
-      if(quantity > 0){
-        quantity -= 1;
-      }
+    print("Sugar clicked!");
+
+    if (gameRef.inventory.consume('sugar')) {
+      showLabel = true;
+
+      Future.delayed(const Duration(seconds: 2), () {
+        if (isMounted) {
+          showLabel = false;
+        }
+      });
 
       gameRef.placementState = PlacementState.placingSugar;
       gameRef.activeIngredient = this;
       gameRef.placeIngredientOnPan();
       gameRef.closeActiveTooltip();
+    } else {
+      print("No sugar left!");
     }
   }
 
@@ -72,17 +99,24 @@ class SugarComponent extends SpriteComponent with TapCallbacks, HasGameRef<Cooki
   void update(double dt) {
     super.update(dt);
 
-    if (quantity == 0 && !_isEmptySpriteSet) {
-      _isEmptySpriteSet = true;
-      _setEmptySprite();
+    if (quantity == 0) {
+      if (!_isEmptySpriteSet) {
+        _isEmptySpriteSet = true;
+        _setEmptySprite();
+      }
+    } else {
+      if (_isEmptySpriteSet) {
+        _isEmptySpriteSet = false;
+        _setSugarSprite();
+      }
     }
-
-    // if (quantity==0) {
-    //   showLabel = true;
-    // }
   }
 
   Future<void> _setEmptySprite() async {
     sprite = await Sprite.load('sprites/empty_seasoning_bowl.png');
+  }
+
+  Future<void> _setSugarSprite() async {
+    sprite = await Sprite.load('sprites/sugar.png');
   }
 }

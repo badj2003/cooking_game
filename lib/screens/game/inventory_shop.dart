@@ -73,6 +73,7 @@ class InventoryShop extends StatelessWidget {
                         buildItem('oil', 'Oil'),
                         buildItem('garlic', 'Garlic'),
                         buildItem('chili', 'Chili'),
+                        buildItem('midin', 'Midin'),
                         buildItem('belacan', 'Belacan'),
                         buildItem('rice', 'Rice'),
                         buildItem('teh_c_special', 'Teh C Special'),

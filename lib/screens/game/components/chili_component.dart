@@ -1,30 +1,34 @@
-
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flame/flame.dart';
 import 'package:flame/palette.dart';
-import 'package:flutter/animation.dart';
+import 'package:flame/text.dart';
 import 'package:flutter/material.dart';
 import 'package:untitled/screens/game/components/pan_component.dart';
 import 'package:untitled/screens/game/cooking_game.dart';
 
-class ChiliComponent extends SpriteComponent with TapCallbacks, HasGameRef {
+class ChiliComponent extends SpriteComponent
+    with TapCallbacks, HasGameRef<CookingGame> {
   bool _isChopped = false;
+
   final Vector2 rawChiliPosition;
   final Vector2 choppingPosition;
   final Vector2 chiliChipPosition;
+
   bool showLabel = false;
-  int quantity = 10;
   bool _isEmptySpriteSet = false;
 
   ChiliComponent(
       this.rawChiliPosition,
       this.choppingPosition,
-      this.chiliChipPosition)
-      : super(
+      this.chiliChipPosition,
+      ) : super(
     size: Vector2(48 * 1.5, 48 * 1.5),
     anchor: Anchor.topLeft,
   );
+
+  /// 🔥 SINGLE SOURCE OF TRUTH
+  int get quantity => gameRef.inventory.getQuantity('chili');
 
   final TextPaint _textPaint = TextPaint(
     style: TextStyle(
@@ -48,8 +52,8 @@ class ChiliComponent extends SpriteComponent with TapCallbacks, HasGameRef {
     if (showLabel) {
       _textPaint.render(
         canvas,
-        'Chili: ${quantity}',
-        Vector2(-2, -10), // offset above the sprite
+        'Chili: $quantity',
+        Vector2(-2, -10),
       );
     }
   }
@@ -60,14 +64,19 @@ class ChiliComponent extends SpriteComponent with TapCallbacks, HasGameRef {
       print('Chili chip clicked!');
     }
 
-    if(_isChopped == false){
-      if(quantity > 0){
+    if (_isChopped == false) {
+      print('chili clicked!');
+
+      if (gameRef.inventory.consume('chili')) {
         showLabel = true;
-        quantity -= 1;
+
         Future.delayed(const Duration(seconds: 2), () {
-          showLabel = false;
+          if (isMounted) {
+            showLabel = false;
+          }
         });
       }
+
       _playChopAnimation();
     }
   }
@@ -76,20 +85,31 @@ class ChiliComponent extends SpriteComponent with TapCallbacks, HasGameRef {
   void update(double dt) {
     super.update(dt);
 
-    if (quantity == 0 && !_isEmptySpriteSet) {
+    final qty = gameRef.inventory.getQuantity('chili');
+
+    // ❌ empty state
+    if (qty == 0 && !_isEmptySpriteSet) {
       _isEmptySpriteSet = true;
       _setEmptySprite();
     }
 
-    // if (quantity==0) {
-    //   showLabel = true;
-    // }
+    // ✅ restore state when buying again
+    if (qty > 0 && _isEmptySpriteSet) {
+      _isEmptySpriteSet = false;
+      _setRawSprite();
+    }
   }
 
   Future<void> _setEmptySprite() async {
     sprite = await Sprite.load('sprites/empty_chili_plate.png');
     position = Vector2(125, 270);
     size = Vector2(72 * 1.5, 72 * 1.5);
+  }
+
+  Future<void> _setRawSprite() async {
+    sprite = await Sprite.load('chili/raw_chili.png');
+    position = rawChiliPosition;
+    size = Vector2(48 * 1.5, 48 * 1.5);
   }
 
   Future<void> _playChopAnimation() async {
@@ -118,17 +138,15 @@ class ChiliComponent extends SpriteComponent with TapCallbacks, HasGameRef {
 
     gameRef.world.add(animComponent);
 
-    // wait for animation to finish
     await Future.delayed(
       Duration(milliseconds: (12 * 0.06 * 1000).toInt()),
     );
 
     animComponent.removeFromParent();
 
-    // 🍽 replace with chopped chili at specified position
     final chopped = ChiliChipComponent(
       onUsed: () {
-        _isChopped = false; // or true if you want to mark as used
+        _isChopped = false;
         print('_isChopped updated after chip used!');
       },
     )..position = chiliChipPosition;
@@ -143,9 +161,9 @@ class ChiliChipComponent extends SpriteComponent
 
   ChiliChipComponent({required this.onUsed})
       : super(
-    size: Vector2(48*1.5, 48),
+    size: Vector2(48 * 1.5, 48),
     anchor: Anchor.topLeft,
-    priority: 4
+    priority: 4,
   );
 
   @override

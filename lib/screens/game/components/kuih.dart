@@ -7,17 +7,21 @@ import 'package:untitled/screens/game/cooking_game.dart';
 import 'package:collection/collection.dart';
 import 'npc_tooltip.dart';
 
-class KuihComponent extends SpriteComponent with TapCallbacks, HasGameRef<CookingGame>{
+class KuihComponent extends SpriteComponent
+    with TapCallbacks, HasGameRef<CookingGame> {
   final Vector2 kuihPosition;
-  bool showLabel = false;
-  int quantity = 10;
 
-  KuihComponent(
-      this.kuihPosition
-      ):super(
+  bool showLabel = false;
+  bool _isEmptySpriteSet = false;
+
+  KuihComponent(this.kuihPosition)
+      : super(
     size: Vector2(60 * 1.5, 60 * 1.5),
     anchor: Anchor.topLeft,
   );
+
+  /// 🔥 inventory source of truth
+  int get quantity => gameRef.inventory.getQuantity('kuih');
 
   final TextPaint _textPaint = TextPaint(
     style: TextStyle(
@@ -28,10 +32,15 @@ class KuihComponent extends SpriteComponent with TapCallbacks, HasGameRef<Cookin
   );
 
   @override
-  Future<void> onLoad() async{
+  Future<void> onLoad() async {
     sprite = await Sprite.load('sprites/kuih.png');
     position = kuihPosition;
     priority = 4;
+
+    if (quantity == 0) {
+      sprite = await Sprite.load('sprites/empty_huih_plate.png');
+      _isEmptySpriteSet = true;
+    }
   }
 
   @override
@@ -41,8 +50,8 @@ class KuihComponent extends SpriteComponent with TapCallbacks, HasGameRef<Cookin
     if (showLabel) {
       _textPaint.render(
         canvas,
-        'kuih: ${quantity}',
-        Vector2(24, -12), // offset above the sprite
+        'kuih: $quantity',
+        Vector2(24, -12),
       );
     }
   }
@@ -53,22 +62,26 @@ class KuihComponent extends SpriteComponent with TapCallbacks, HasGameRef<Cookin
 
     print('kuih — giving item to NPC');
 
-    // find the NPC whose tooltip is currently highlighted
     final highlightedTooltip = game.world.children
         .whereType<NpcTooltipComponent>()
         .firstWhereOrNull((t) => t.highlightCircle);
 
-    if (highlightedTooltip != null && quantity > 0) {
-      // give items from this plate to that NPC
-      _giveItemsToNpc(highlightedTooltip);
-    }
+    /// 🔥 ONLY proceed if we still have items
+    if (quantity > 0) {
+      if (highlightedTooltip != null) {
+        _giveItemsToNpc(highlightedTooltip);
+      }
 
-    if(quantity > 0){
-      showLabel = true;
-      quantity -= 1;
-      Future.delayed(const Duration(seconds: 2), () {
-        showLabel = false;
-      });
+      /// 🔥 consume from inventory (NOT local variable)
+      if (gameRef.inventory.consume('kuih')) {
+        showLabel = true;
+
+        Future.delayed(const Duration(seconds: 2), () {
+          if (isMounted) {
+            showLabel = false;
+          }
+        });
+      }
     }
   }
 
@@ -76,13 +89,19 @@ class KuihComponent extends SpriteComponent with TapCallbacks, HasGameRef<Cookin
   void update(double dt) {
     super.update(dt);
 
-    if (quantity == 0) {
+    final qty = gameRef.inventory.getQuantity('kuih');
+
+    // ❌ empty state
+    if (qty == 0 && !_isEmptySpriteSet) {
+      _isEmptySpriteSet = true;
       _setEmptySprite();
     }
 
-    // if (quantity==0) {
-    //   showLabel = true;
-    // }
+    // (optional safety restore if restocked)
+    if (qty > 0 && _isEmptySpriteSet) {
+      _isEmptySpriteSet = false;
+      _setKuihSprite();
+    }
   }
 
   Future<void> _setEmptySprite() async {
@@ -90,15 +109,18 @@ class KuihComponent extends SpriteComponent with TapCallbacks, HasGameRef<Cookin
     size = Vector2(60 * 1.5, 60 * 1.5);
   }
 
+  Future<void> _setKuihSprite() async {
+    sprite = await Sprite.load('sprites/kuih.png');
+    size = Vector2(60 * 1.5, 60 * 1.5);
+  }
+
   void _giveItemsToNpc(NpcTooltipComponent tooltip) {
     final npc = tooltip.ownerNpc;
 
-    // remove those items from the tooltip (so icons disappear)
     tooltip.items.remove(NpcItem.snack);
     tooltip.removeIcon(NpcItem.snack);
     tooltip.highlightCircle = false;
 
-    // if tooltip has no icons left, remove it
     if (tooltip.items.isEmpty) {
       tooltip.removeFromParent();
       npc.tooltip = null;

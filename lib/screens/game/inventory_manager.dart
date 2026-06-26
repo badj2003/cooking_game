@@ -21,15 +21,16 @@ class InventoryManager extends ChangeNotifier {
   late double money = stats.totalEarned;
 
   final Map<String, InventoryItem> _items = {
-    'salt': InventoryItem(quantity: 10, price: 5),
-    'sugar': InventoryItem(quantity: 10, price: 5),
-    'oil': InventoryItem(quantity: 10, price: 8),
-    'garlic': InventoryItem(quantity: 10, price: 6),
-    'chili': InventoryItem(quantity: 10, price: 6),
-    'belacan': InventoryItem(quantity: 5, price: 12),
-    'rice': InventoryItem(quantity: 20, price: 3),
-    'teh_c_special': InventoryItem(quantity: 5, price: 12),
-    'kuih': InventoryItem(quantity: 20, price: 3),
+    'salt': InventoryItem(quantity: 0, price: 5),
+    'sugar': InventoryItem(quantity: 0, price: 5),
+    'oil': InventoryItem(quantity: 0, price: 8),
+    'garlic': InventoryItem(quantity: 0, price: 6),
+    'chili': InventoryItem(quantity: 0, price: 6),
+    'midin': InventoryItem(quantity: 0, price: 8),
+    'belacan': InventoryItem(quantity: 0, price: 12),
+    'rice': InventoryItem(quantity: 0, price: 3),
+    'teh_c_special': InventoryItem(quantity: 0, price: 12),
+    'kuih': InventoryItem(quantity: 0, price: 3),
   };
 
   int getQuantity(String id) => _items[id]?.quantity ?? 0;
@@ -49,6 +50,8 @@ class InventoryManager extends ChangeNotifier {
   }
 
   bool consume(String id, {int amount = 1}) {
+    print("consumeeee");
+
     final item = _items[id];
     if (item == null || item.quantity < amount) return false;
 

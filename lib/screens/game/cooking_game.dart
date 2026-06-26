@@ -77,7 +77,7 @@ class CookingGame extends FlameGame {
   late NpcManager npcManager;
   late GameStats stats;
   late GameStatsMonitor statsMonitor;
-  late InventoryManager inventory;
+  late final InventoryManager inventory;
 
   PanTooltipComponent? _activeTooltip;
   PlateTooltipComponent? _activeTooltip1;
@@ -138,6 +138,8 @@ class CookingGame extends FlameGame {
 
     stats = GameStats(this);
 
+    inventory = InventoryManager(stats: stats);
+
     await loadRoundRequirements();
     await loadUserProgress(); // LOAD USER PROGRESS FIRST
 
@@ -159,7 +161,6 @@ class CookingGame extends FlameGame {
   }
 
   void openInventory() {
-    inventory = InventoryManager(stats: stats);
     overlays.add('InventoryMenu');
   }
 
@@ -358,87 +359,111 @@ class CookingGame extends FlameGame {
   }
 
   void placeIngredientOnPan() {
-    PanComponent? pan = _tooltipPan;
-    print('Placing ingredient on pan #${pan?.index}');
+    final pan = _tooltipPan;
+
+    if (pan == null) {
+      print('❌ No pan selected - cannot place ingredient');
+      return;
+    }
+
+    print('Placing ingredient on pan #${pan.index}');
 
     switch (placementState) {
       case PlacementState.placingChili:
-        if (!pan!.hasChiliChip) {
+        if (!pan.hasChiliChip) {
           pan.hasChiliChip = true;
         }
         break;
 
       case PlacementState.placingOil:
-        if (!pan!.hasOil) {
+        if (!pan.hasOil) {
           pan.hasOil = true;
         }
         break;
 
       case PlacementState.placingGarlic:
-        if (!pan!.hasGarlicChip) {
+        if (!pan.hasGarlicChip) {
           pan.hasGarlicChip = true;
         }
         break;
 
       case PlacementState.placingBelacan:
-        if (!pan!.hasBelacan) {
+        if (!pan.hasBelacan) {
           pan.hasBelacan = true;
         }
         break;
 
       case PlacementState.placingMidin:
-        if (!pan!.hasMidin) {
+        if (!pan.hasMidin) {
           pan.hasMidin = true;
         }
         break;
 
       case PlacementState.placingSugar:
-        if (!pan!.hasSugar) {
+        if (!pan.hasSugar) {
           pan.hasSugar = true;
         }
         break;
 
       case PlacementState.placingSalt:
-        if (!pan!.hasSalt) {
+        if (!pan.hasSalt) {
           pan.hasSalt = true;
         }
         break;
 
       default:
-        break;
+        return;
     }
 
+    // cleanup (safe now)
     placementState = PlacementState.none;
     activeIngredient = null;
-    pan!.refreshPanSprite();
+
+    pan.refreshPanSprite();
+
     _activeTooltip?.removeFromParent();
+    _activeTooltip = null;
+
+    _tooltipPan = null;
   }
 
   void placeIngredientOnPlate() {
-    PlateComponent? plate = _tooltipPlate;
-    print('Placing ingredient on plate #${plate?.index}');
+    final plate = _tooltipPlate;
+
+    if (plate == null) {
+      print('❌ No plate selected - cannot place ingredient');
+      return;
+    }
+
+    print('Placing ingredient on plate #${plate.index}');
 
     switch (placementState) {
       case PlacementState.placeCookedMidin:
-        if (!plate!.hasCookedMidin) {
+        if (!plate.hasCookedMidin) {
           plate.hasCookedMidin = true;
         }
         break;
 
       case PlacementState.placeRice:
-        if (!plate!.hasRice) {
+        if (!plate.hasRice) {
           plate.hasRice = true;
         }
         break;
 
       default:
-        break;
+        return;
     }
 
+    // cleanup (safe now)
     placementState = PlacementState.none;
     activeIngredient = null;
-    plate!.refreshPlateSprite();
+
+    plate.refreshPlateSprite();
+
     _activeTooltip1?.removeFromParent();
+    _activeTooltip1 = null;
+
+    _tooltipPlate = null;
   }
 
   void checkRoundCondition() {

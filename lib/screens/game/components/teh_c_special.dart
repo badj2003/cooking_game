@@ -7,17 +7,21 @@ import 'package:untitled/screens/game/cooking_game.dart';
 import 'package:collection/collection.dart';
 import 'npc_tooltip.dart';
 
-class TehCSpecialComponent extends SpriteComponent with TapCallbacks, HasGameRef<CookingGame>{
+class TehCSpecialComponent extends SpriteComponent
+    with TapCallbacks, HasGameRef<CookingGame> {
   final Vector2 tehCSpecialPosition;
-  bool showLabel = false;
-  int quantity = 10;
 
-  TehCSpecialComponent(
-      this.tehCSpecialPosition
-      ):super(
+  bool showLabel = false;
+  bool _isEmptySpriteSet = false;
+
+  TehCSpecialComponent(this.tehCSpecialPosition)
+      : super(
     size: Vector2(24 * 1.5, 48 * 1.5),
     anchor: Anchor.topLeft,
   );
+
+  /// 🔥 single source of truth
+  int get quantity => gameRef.inventory.getQuantity('teh_c_special');
 
   final TextPaint _textPaint = TextPaint(
     style: TextStyle(
@@ -28,10 +32,15 @@ class TehCSpecialComponent extends SpriteComponent with TapCallbacks, HasGameRef
   );
 
   @override
-  Future<void> onLoad() async{
+  Future<void> onLoad() async {
     sprite = await Sprite.load('sprites/teh_c_special.png');
     position = tehCSpecialPosition;
     priority = 20;
+
+    if (quantity == 0) {
+      sprite = await Sprite.load('sprites/empty_cup.png');
+      _isEmptySpriteSet = true;
+    }
   }
 
   @override
@@ -41,8 +50,8 @@ class TehCSpecialComponent extends SpriteComponent with TapCallbacks, HasGameRef
     if (showLabel) {
       _textPaint.render(
         canvas,
-        'Teh C Special: ${quantity}',
-        Vector2(-28, -10), // offset above the sprite
+        'Teh C Special: $quantity',
+        Vector2(-28, -10),
       );
     }
   }
@@ -53,22 +62,24 @@ class TehCSpecialComponent extends SpriteComponent with TapCallbacks, HasGameRef
 
     print('teh c special — giving item to NPC');
 
-    // find the NPC whose tooltip is currently highlighted
     final highlightedTooltip = game.world.children
         .whereType<NpcTooltipComponent>()
         .firstWhereOrNull((t) => t.highlightCircle);
 
-    if (highlightedTooltip != null && quantity > 0) {
-      // give items from this plate to that NPC
-      _giveItemsToNpc(highlightedTooltip);
-    }
+    if (quantity > 0) {
+      if (highlightedTooltip != null) {
+        _giveItemsToNpc(highlightedTooltip);
+      }
 
-    if(quantity > 0){
-      showLabel = true;
-      quantity -= 1;
-      Future.delayed(const Duration(seconds: 2), () {
-        showLabel = false;
-      });
+      if (gameRef.inventory.consume('teh_c_special')) {
+        showLabel = true;
+
+        Future.delayed(const Duration(seconds: 2), () {
+          if (isMounted) {
+            showLabel = false;
+          }
+        });
+      }
     }
   }
 
@@ -76,13 +87,19 @@ class TehCSpecialComponent extends SpriteComponent with TapCallbacks, HasGameRef
   void update(double dt) {
     super.update(dt);
 
-    if (quantity == 0) {
+    final qty = gameRef.inventory.getQuantity('teh_c_special');
+
+    // ❌ empty state
+    if (qty == 0 && !_isEmptySpriteSet) {
+      _isEmptySpriteSet = true;
       _setEmptySprite();
     }
 
-    // if (quantity==0) {
-    //   showLabel = true;
-    // }
+    // (optional) restore if restocked
+    if (qty > 0 && _isEmptySpriteSet) {
+      _isEmptySpriteSet = false;
+      _setTehCSpecialSprite();
+    }
   }
 
   Future<void> _setEmptySprite() async {
@@ -90,15 +107,18 @@ class TehCSpecialComponent extends SpriteComponent with TapCallbacks, HasGameRef
     size = Vector2(24 * 1.5, 48 * 1.5);
   }
 
+  Future<void> _setTehCSpecialSprite() async {
+    sprite = await Sprite.load('sprites/teh_c_special.png');
+    size = Vector2(24 * 1.5, 48 * 1.5);
+  }
+
   void _giveItemsToNpc(NpcTooltipComponent tooltip) {
     final npc = tooltip.ownerNpc;
 
-    // remove those items from the tooltip (so icons disappear)
     tooltip.items.remove(NpcItem.drink);
     tooltip.removeIcon(NpcItem.drink);
     tooltip.highlightCircle = false;
 
-    // if tooltip has no icons left, remove it
     if (tooltip.items.isEmpty) {
       tooltip.removeFromParent();
       npc.tooltip = null;

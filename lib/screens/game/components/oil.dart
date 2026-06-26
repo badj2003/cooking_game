@@ -6,18 +6,21 @@ import 'package:flutter/material.dart';
 
 import '../cooking_game.dart';
 
-class OilComponent extends SpriteComponent with TapCallbacks, HasGameRef<CookingGame>{
+class OilComponent extends SpriteComponent
+    with TapCallbacks, HasGameRef<CookingGame> {
   final Vector2 oilPosition;
+
   bool showLabel = false;
-  int quantity = 10;
   bool _isEmptySpriteSet = false;
 
-  OilComponent(
-      this.oilPosition
-      ):super(
+  OilComponent(this.oilPosition)
+      : super(
     size: Vector2(48 * 1.3, 48 * 1.3),
     anchor: Anchor.topLeft,
   );
+
+  /// 🔥 single source of truth
+  int get quantity => gameRef.inventory.getQuantity('oil');
 
   final TextPaint _textPaint = TextPaint(
     style: TextStyle(
@@ -28,10 +31,17 @@ class OilComponent extends SpriteComponent with TapCallbacks, HasGameRef<Cooking
   );
 
   @override
-  Future<void> onLoad() async{
-    sprite = await Sprite.load('sprites/oil.png');
+  Future<void> onLoad() async {
     position = oilPosition;
     priority = 4;
+
+    if (quantity > 0) {
+      sprite = await Sprite.load('sprites/oil.png');
+    } else {
+      sprite = await Sprite.load('sprites/empty_oil_bowl.png');
+      size = Vector2(48 * 1.6, 48 * 1.6);
+      _isEmptySpriteSet = true;
+    }
   }
 
   @override
@@ -41,8 +51,8 @@ class OilComponent extends SpriteComponent with TapCallbacks, HasGameRef<Cooking
     if (showLabel) {
       _textPaint.render(
         canvas,
-        'Oil: ${quantity}',
-        Vector2(10, -8), // offset above the sprite
+        'Oil: $quantity',
+        Vector2(10, -8),
       );
     }
   }
@@ -50,11 +60,14 @@ class OilComponent extends SpriteComponent with TapCallbacks, HasGameRef<Cooking
   @override
   void onTapDown(TapDownEvent event) {
     print('oil clicked!');
-    if(quantity > 0){
+
+    if (gameRef.inventory.consume('oil')) {
       showLabel = true;
-      quantity -= 1;
+
       Future.delayed(const Duration(seconds: 2), () {
-        showLabel = false;
+        if (isMounted) {
+          showLabel = false;
+        }
       });
     }
 
@@ -68,18 +81,24 @@ class OilComponent extends SpriteComponent with TapCallbacks, HasGameRef<Cooking
   void update(double dt) {
     super.update(dt);
 
-    if (quantity == 0 && !_isEmptySpriteSet) {
+    final qty = gameRef.inventory.getQuantity('oil');
+
+    if (qty == 0 && !_isEmptySpriteSet) {
       _isEmptySpriteSet = true;
       _setEmptySprite();
+    } else if (qty > 0 && _isEmptySpriteSet) {
+      _isEmptySpriteSet = false;
+      _setOilSprite();
     }
-
-    // if (quantity==0) {
-    //   showLabel = true;
-    // }
   }
 
   Future<void> _setEmptySprite() async {
     sprite = await Sprite.load('sprites/empty_oil_bowl.png');
     size = Vector2(48 * 1.6, 48 * 1.6);
+  }
+
+  Future<void> _setOilSprite() async {
+    sprite = await Sprite.load('sprites/oil.png');
+    size = Vector2(48 * 1.3, 48 * 1.3);
   }
 }

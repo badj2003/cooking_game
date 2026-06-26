@@ -7,23 +7,27 @@ import 'package:flutter/material.dart';
 import '../cooking_game.dart';
 
 class GarlicComponent extends SpriteComponent
-    with TapCallbacks, HasGameRef {
+    with TapCallbacks, HasGameRef<CookingGame> {
   bool _isChopped = false;
+
   final Vector2 rawGarlicPosition;
   final Vector2 choppingPosition;
   final Vector2 garlicChipPosition;
+
   bool showLabel = false;
-  int quantity = 10;
   bool _isEmptySpriteSet = false;
 
   GarlicComponent(
       this.rawGarlicPosition,
       this.choppingPosition,
-      this.garlicChipPosition)
-      : super(
+      this.garlicChipPosition,
+      ) : super(
     size: Vector2(48 * 1.5, 48 * 1.5),
     anchor: Anchor.topLeft,
   );
+
+  /// 🔥 SINGLE SOURCE OF TRUTH
+  int get quantity => gameRef.inventory.getQuantity('garlic');
 
   final TextPaint _textPaint = TextPaint(
     style: TextStyle(
@@ -47,8 +51,8 @@ class GarlicComponent extends SpriteComponent
     if (showLabel) {
       _textPaint.render(
         canvas,
-        'Garlic: ${quantity}',
-        Vector2(-2, -10), // offset above the sprite
+        'Garlic: $quantity',
+        Vector2(-2, -10),
       );
     }
   }
@@ -57,32 +61,41 @@ class GarlicComponent extends SpriteComponent
   void onTapDown(TapDownEvent event) {
     if (_isChopped) {
       print('garlic chip clicked!');
+      return;
     }
 
-    if(_isChopped == false){
-      if(quantity > 0){
-        showLabel = true;
-        quantity -= 1;
-        Future.delayed(const Duration(seconds: 2), () {
+    print('garlic clicked!');
+
+    if (gameRef.inventory.consume('garlic')) {
+      showLabel = true;
+
+      Future.delayed(const Duration(seconds: 2), () {
+        if (isMounted) {
           showLabel = false;
-        });
-      }
-      _playChopAnimation();
+        }
+      });
     }
+
+    _playChopAnimation();
   }
 
   @override
   void update(double dt) {
     super.update(dt);
 
-    if (quantity == 0 && !_isEmptySpriteSet) {
+    final qty = gameRef.inventory.getQuantity('garlic');
+
+    // ❌ empty state
+    if (qty == 0 && !_isEmptySpriteSet) {
       _isEmptySpriteSet = true;
       _setEmptySprite();
     }
 
-    // if (quantity==0) {
-    //   showLabel = true;
-    // }
+    // ✅ restore state when buying again
+    if (qty > 0 && _isEmptySpriteSet) {
+      _isEmptySpriteSet = false;
+      _setRawSprite();
+    }
   }
 
   Future<void> _setEmptySprite() async {
@@ -91,11 +104,20 @@ class GarlicComponent extends SpriteComponent
     size = Vector2(60 * 1.5, 60 * 1.5);
   }
 
+  Future<void> _setRawSprite() async {
+    sprite = await Sprite.load('garlic/raw_garlic.png');
+    position = rawGarlicPosition;
+    size = Vector2(48 * 1.5, 48 * 1.5);
+  }
+
   Future<void> _playChopAnimation() async {
     _isChopped = true;
 
     final images = await Flame.images.loadAll(
-      List.generate(12, (i) => 'garlic/garlic_chop/frame${i + 1}.png'),
+      List.generate(
+        12,
+            (i) => 'garlic/garlic_chop/frame${i + 1}.png',
+      ),
     );
 
     final animation = SpriteAnimation.spriteList(
@@ -109,22 +131,20 @@ class GarlicComponent extends SpriteComponent
       size: size,
       position: choppingPosition,
       anchor: Anchor.topLeft,
-      priority: 4
+      priority: 4,
     );
 
     gameRef.world.add(animComponent);
 
-    // wait for animation to finish
     await Future.delayed(
       Duration(milliseconds: (12 * 0.06 * 1000).toInt()),
     );
 
     animComponent.removeFromParent();
 
-    // 🍽 replace with chopped chili
     final chopped = GarlicChipComponent(
       onUsed: () {
-        _isChopped = false; // or true if you want to mark as used
+        _isChopped = false;
         print('_isChopped updated after chip used!');
       },
     )..position = garlicChipPosition;
@@ -139,9 +159,9 @@ class GarlicChipComponent extends SpriteComponent
 
   GarlicChipComponent({required this.onUsed})
       : super(
-    size: Vector2(48*1.5, 48),
+    size: Vector2(48 * 1.5, 48),
     anchor: Anchor.topLeft,
-    priority: 4
+    priority: 4,
   );
 
   @override

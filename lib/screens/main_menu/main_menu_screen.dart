@@ -48,7 +48,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (_) => const RoundSettingsPage(),
+        builder: (_) => RoundSettingsPage(username: widget.username, role: widget.role,),
       ),
     );
   }

@@ -1,8 +1,16 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../main_menu_screen.dart';
+
 class RoundSettingsPage extends StatefulWidget {
-  const RoundSettingsPage({super.key});
+  final String username;
+  final String role;
+  const RoundSettingsPage({
+    super.key,
+    required this.username,
+    required this.role,
+  });
 
   @override
   State<RoundSettingsPage> createState() =>
@@ -73,7 +81,17 @@ class _RoundSettingsPageState
     return Scaffold(
       appBar: AppBar(
         title: const Text("Round Settings"),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => MainMenuScreen(username: widget.username, role: widget.role),
+            ),
+          ),
+        ),
       ),
+
       body: Column(
         children: [
           // INPUT FORM

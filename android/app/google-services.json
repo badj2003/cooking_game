@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "95533422669",
-    "project_id": "cooking-game-7ee58",
-    "storage_bucket": "cooking-game-7ee58.firebasestorage.app"
+    "project_number": "462694813216",
+    "project_id": "cookinggame-d07a7",
+    "storage_bucket": "cookinggame-d07a7.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:95533422669:android:c71a2eebc7d65e3246e404",
+        "mobilesdk_app_id": "1:462694813216:android:1b7ceaaf6d93997cdf3645",
         "android_client_info": {
           "package_name": "com.example.untitled"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyCEB5mwP2J9GT44j2t4-b6b14LNXbwVtxM"
+          "current_key": "AIzaSyBZ0WIshJpYXKE1Durk_9IzNe6w6lyv7w0"
         }
       ],
       "services": {

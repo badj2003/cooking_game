@@ -13,6 +13,8 @@ class NpcManager extends Component {
   final FlameGame game;
   final Random random = Random();
 
+  bool isReset = false;
+
   NpcManager(this.game);
 
   final List<Vector2> slotPositions = [
@@ -27,7 +29,34 @@ class NpcManager extends Component {
   /// Keeps track which slot has which character
   final Map<int, BaseCharacter> activeChars = {};
 
+  void reset() {
+    print("Resetting NPC Manager");
+
+    isReset = true;
+
+    // Remove all active NPCs
+    for (final npc in activeChars.values) {
+
+      npc.tooltip?.removeFromParent();
+      npc.tooltip = null;
+
+      npc.removeFromParent();
+    }
+
+    // Clear NPC records
+    activeChars.clear();
+
+    // Reset slots
+    for (int i = 0; i < slotOccupied.length; i++) {
+      slotOccupied[i] = false;
+    }
+
+    print("NPC Manager reset completed");
+  }
+
   void spawnToEmptySlot({int delayMs = 2000}) async{
+    if (isReset) return;
+
     final emptySlots = <int>[];
 
     // Find all empty slots
@@ -44,6 +73,8 @@ class NpcManager extends Component {
     final slotIndex = emptySlots[random.nextInt(emptySlots.length)];
     _spawnAt(slotIndex);
     await Future.delayed(Duration(milliseconds: delayMs));
+
+    if (isReset) return;
   }
 
   void _spawnAt(int slotIndex) {
@@ -81,7 +112,10 @@ class NpcManager extends Component {
   }
 
   void startSequence({int delayMs = 2000}) async{
+    isReset = false;
+
     for (int i = 0; i < slotPositions.length; i++) {
+      if (isReset) return;
       _spawnAt(i);
       await Future.delayed(Duration(milliseconds: delayMs));
     }

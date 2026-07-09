@@ -189,7 +189,13 @@ class CookingGame extends FlameGame {
     world.removeAll(world.children.toList());
 
     // Stop NPC manager if it exists
-    npcManager.removeFromParent();
+    if (npcManager.isMounted) {
+
+      npcManager.reset();
+
+      npcManager.removeFromParent();
+
+    }
 
     // Reset round state
     currentRound = 1;
@@ -227,8 +233,8 @@ class CookingGame extends FlameGame {
     // Build everything again
     await buildWorld();
 
-    await loadRoundRequirements();
     await loadUserProgress();
+    await loadRoundRequirements();
 
     resumeEngine();
   }
@@ -308,6 +314,8 @@ class CookingGame extends FlameGame {
     }
 
     print("User starting round: ${savedUserRound + 1}");
+
+    currentRound = savedUserRound;
   }
 
   Future<void> loadRoundRequirements() async {
@@ -510,7 +518,7 @@ class CookingGame extends FlameGame {
     _tooltipPlate = null;
   }
 
-  void checkRoundCondition() {
+  Future<void> checkRoundCondition() async {
     print("checking");
     if (isRoundFailed || isRoundCompleted) {
       return;
@@ -539,6 +547,9 @@ class CookingGame extends FlameGame {
     if (stats.npcServed >= requirement.npcServed &&
         stats.totalEarned >= requirement.totalEarned) {
 
+      //wait the value of npcServed and totalEarned in Gamestats to update
+      await Future.delayed(const Duration(seconds: 2));
+
       isRoundCompleted = true;
 
       pauseEngine();
@@ -548,6 +559,8 @@ class CookingGame extends FlameGame {
       overlays.add('RoundCompleted');
 
       currentRound += 1;
+
+      print("RoundCompleted currentRound: $currentRound");
 
       // 🔥 SAVE PROGRESS TO FIRESTORE
       updateUserRoundIfHigher(currentRound);

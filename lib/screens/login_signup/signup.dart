@@ -55,6 +55,7 @@ class _SignupState extends State<Signup> {
         "username": username,
         "password": password,
         "role": "user",
+        "currentRound": 1,
         "createdAt": FieldValue.serverTimestamp(),
       });
 

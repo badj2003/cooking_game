@@ -100,6 +100,46 @@ class _GameScreenState extends State<GameScreen> {
               ),
             );
           },
+          'RoundCompleted': (context, game) {
+            final g = game as CookingGame;
+
+            return Center(
+              child: Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.black87,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      "ROUND COMPLETED",
+                      style: TextStyle(
+                        color: Colors.red,
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    ElevatedButton(
+                      onPressed: () {
+                        g.restartGame();
+                      },
+                      child: const Text(
+                        "Next",
+                        style: TextStyle(
+                            color: Colors.black
+                        ),
+                      ),
+                    )
+                  ],
+                ),
+              ),
+            );
+          },
           'PauseMenu': (context, game) {
             final g = game as CookingGame;
 

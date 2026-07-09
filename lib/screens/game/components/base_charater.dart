@@ -29,7 +29,7 @@ abstract class BaseCharacter extends SpriteAnimationComponent
 
   NpcTooltipComponent? tooltip;
 
-  double npcTimer = 30.0;
+  double npcTimer = 120.0;
   bool timerStarted = false;
   bool npcFailed = false;
 

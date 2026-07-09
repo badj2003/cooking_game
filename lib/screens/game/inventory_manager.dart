@@ -61,5 +61,19 @@ class InventoryManager extends ChangeNotifier {
     return true;
   }
 
+  void reset() {
+    items['salt']!.quantity = 0;
+    items['sugar']!.quantity = 0;
+    items['oil']!.quantity = 0;
+    items['garlic']!.quantity = 0;
+    items['chili']!.quantity = 0;
+    items['belacan']!.quantity = 0;
+    items['rice']!.quantity = 0;
+    items['teh_c_special']!.quantity = 0;
+    items['kuih']!.quantity = 0;
+
+    notifyListeners();
+  }
+
   Map<String, InventoryItem> get items => _items;
 }

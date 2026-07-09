@@ -1,4 +1,4 @@
-import 'package:firebase_auth/firebase_auth.dart';
+
 import 'package:flame/camera.dart';
 import 'package:flame/game.dart';
 import 'package:flame/components.dart';
@@ -54,15 +54,16 @@ enum PlacementState {
 
 enum NpcItem { product1, drink, snack }
 
+// here to set the products' price
 extension NpcItemExtension on NpcItem {
   double get price {
     switch (this) {
       case NpcItem.product1:
-        return 10.00;
+        return 100.00;
       case NpcItem.drink:
-        return 5.00;
+        return 20.00;
       case NpcItem.snack:
-        return 4.00;
+        return 20.00;
     }
   }
 }
@@ -77,7 +78,7 @@ class CookingGame extends FlameGame {
   late NpcManager npcManager;
   late GameStats stats;
   late GameStatsMonitor statsMonitor;
-  late final InventoryManager inventory;
+  late InventoryManager inventory;
 
   PanTooltipComponent? _activeTooltip;
   PlateTooltipComponent? _activeTooltip1;
@@ -143,7 +144,11 @@ class CookingGame extends FlameGame {
     await loadRoundRequirements();
     await loadUserProgress(); // LOAD USER PROGRESS FIRST
 
-    currentRound = savedUserRound + 1;
+    print("savedUserRound: $savedUserRound");
+
+    currentRound = savedUserRound;
+
+    print("11 currentRound: $currentRound");
 
     if (roundRequirements.isNotEmpty) {
       stats.setRoundRequirement(
@@ -168,25 +173,64 @@ class CookingGame extends FlameGame {
     overlays.remove('InventoryMenu');
   }
 
-  void restartGame() {
+  Future<void> restartGame() async {
+    pauseEngine();
+
+    // Remove overlays
     overlays.remove('PauseMenu');
     overlays.remove('RoundFailed');
     overlays.remove('RoundCompleted');
+    overlays.remove('InventoryMenu');
 
-    resumeEngine();
+    // Close any active tooltip
+    closeActiveTooltip();
 
+    // Remove world components
+    world.removeAll(world.children.toList());
+
+    // Stop NPC manager if it exists
+    npcManager.removeFromParent();
+
+    // Reset round state
     currentRound = 1;
-    isRoundFailed = false;
     isRoundCompleted = false;
+    isRoundFailed = false;
 
+    // Reset statistics
     stats.npcServed = 0;
     stats.totalEarned = 0;
-    stats.unsatisfiedNpcCount = 0;
     stats.totalItemsServed = 0;
+    stats.unsatisfiedNpcCount = 0;
 
-    inventory = InventoryManager(stats: stats);
+    // Reset inventory
+    inventory.reset();
 
-    buildWorld();
+    // Reset placement state
+    placementState = PlacementState.none;
+    activeIngredient = null;
+
+    _tooltipPan = null;
+    _tooltipPlate = null;
+    _activeTooltip = null;
+    _activeTooltip1 = null;
+    selectedPan = null;
+
+    showPan2 = false;
+    showPan3 = false;
+    showPan4 = false;
+    showPan5 = false;
+
+    // Reset camera
+    camera.viewfinder.position = Vector2.zero();
+    camera.viewfinder.zoom = 0.85;
+
+    // Build everything again
+    await buildWorld();
+
+    await loadRoundRequirements();
+    await loadUserProgress();
+
+    resumeEngine();
   }
 
   Future<void> buildWorld() async {

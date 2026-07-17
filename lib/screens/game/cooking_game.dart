@@ -103,6 +103,8 @@ class CookingGame extends FlameGame {
     Vector2(240 + 430, 175),
   ];
 
+  int panAmount = 0;
+
   final platePositions = [
     Vector2(60 + 100, 135),
     Vector2(150 + 100, 135),
@@ -150,6 +152,8 @@ class CookingGame extends FlameGame {
 
     print("11 currentRound: $currentRound");
 
+    updatePanAvailability();
+
     if (roundRequirements.isNotEmpty) {
       stats.setRoundRequirement(
         roundRequirements[currentRound - 1],
@@ -163,6 +167,13 @@ class CookingGame extends FlameGame {
     camera.viewport.add(statsMonitor);
 
     await buildWorld();
+
+    Future.delayed(
+      const Duration(milliseconds: 500),
+          () {
+        checkFirstRoundTutorial();
+      },
+    );
   }
 
   void openInventory() {
@@ -234,9 +245,12 @@ class CookingGame extends FlameGame {
     await buildWorld();
 
     await loadUserProgress();
+    updatePanAvailability();
     await loadRoundRequirements();
 
     resumeEngine();
+
+    await checkFirstRoundTutorial();
   }
 
   Future<void> buildWorld() async {
@@ -271,8 +285,13 @@ class CookingGame extends FlameGame {
     world.add(ChiliComponent(Vector2(140, 280), Vector2(520, 270), Vector2(520, 295)));
     world.add(GarlicComponent(Vector2(210, 290), Vector2(640, 270), Vector2(660, 285)));
 
-    for (var i = 0; i < panPositions.length; i++) {
-      world.add(PanComponent(index: i, initialPosition: panPositions[i]));
+    for (var i = 0; i < panAmount; i++) {
+      world.add(
+          PanComponent(
+            index: i,
+            initialPosition: panPositions[i],
+          )
+      );
     }
 
     for (var i = 0; i < platePositions.length; i++) {
@@ -295,6 +314,35 @@ class CookingGame extends FlameGame {
     );
 
     npcManager.startSequence();
+  }
+
+  void updatePanAvailability() {
+    if (currentRound >= 1 && currentRound <= 2) {
+      panAmount = 2;
+    }
+    else if (currentRound >= 3 && currentRound <= 4) {
+      panAmount = 4;
+    }
+    else if (currentRound >= 5) {
+      panAmount = 6;
+    }
+
+    print(
+        "Round $currentRound Pan Status: "
+            "Pan2=$showPan2 "
+
+    );
+  }
+
+  Future<void> checkFirstRoundTutorial() async{
+    if (currentRound == 1) {
+      // avoid showing repeatedly
+      if (!overlays.isActive('Tutorial')) {
+        pauseEngine();
+        overlays.add('Tutorial');
+      }
+
+    }
   }
 
   Future<void> loadUserProgress() async {
@@ -559,6 +607,8 @@ class CookingGame extends FlameGame {
       overlays.add('RoundCompleted');
 
       currentRound += 1;
+
+      updatePanAvailability();
 
       print("RoundCompleted currentRound: $currentRound");
 

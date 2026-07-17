@@ -162,6 +162,7 @@ class _GameScreenState extends State<GameScreen> {
                       ),
                     ),
                     SizedBox(height: 15),
+                    //resume
                     ElevatedButton(
                       onPressed: () {
                         g.overlays.remove('PauseMenu');
@@ -175,6 +176,84 @@ class _GameScreenState extends State<GameScreen> {
                       ),
                     ),
                     SizedBox(height: 10),
+                    //guideline
+                    ElevatedButton(
+                      onPressed: () {
+                        showDialog(
+                          context: context,
+                          builder: (context) {
+                            return AlertDialog(
+                              title: const Text(
+                                "Guideline",
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              content: const SingleChildScrollView(
+                                child: Text(
+                                  """
+Welcome to Cooking Game!
+
+🎮 How to Play:
+1. Click "shop" on the top right to buy ingredients, you can pause the game. 
+2. Click chilli and garlic to chop them. 
+3. Make sure you click the targeted item first before you click the ingredients.
+4. Put chopped chilli, garlic and oil into the pan. 
+5. Then click belacan, then midin, then add sugar and salt. 
+6. Now click the plate first and click rice, then click plate and click cooked midin. 
+7. Click any NPC first then click their requested item. 
+8. Rinse and repeat.
+9. Have fun.
+
+🍳 Cooking:
+• Put the correct ingredients into the pan.
+• Wait until the food is completed.
+• Serve the finished dish to the NPC.
+
+👥 Customers:
+• Satisfy customers before they leave.
+• If too many customers are unhappy, the round will fail.
+
+💰 Money:
+• Earn money by successfully serving customers.
+• Use money to buy useful items from the shop.
+
+🏆 Round Progress:
+• Complete the round requirements to unlock the next round.
+
+Good luck and have fun cooking!
+              """,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                  ),
+                                ),
+                              ),
+                              // actions: [
+                              //   TextButton(
+                              //     onPressed: () {
+                              //       Navigator.pop(context);
+                              //     },
+                              //     child: const Text(
+                              //       "Close",
+                              //       style: TextStyle(
+                              //         color: Colors.black,
+                              //       ),
+                              //     ),
+                              //   ),
+                              // ],
+                            );
+                          },
+                        );
+                      },
+                      child: const Text(
+                        "Guideline",
+                        style: TextStyle(
+                          color: Colors.black,
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 10),
+                    //restart
                     ElevatedButton(
                       onPressed: () {
                         g.restartGame();
@@ -187,6 +266,7 @@ class _GameScreenState extends State<GameScreen> {
                       ),
                     ),
                     SizedBox(height: 10),
+                    //end game
                     ElevatedButton(
                       onPressed: () {
                         g.overlays.remove('PauseMenu');
@@ -211,6 +291,73 @@ class _GameScreenState extends State<GameScreen> {
                   ],
                 ),
               ),
+            );
+          },
+          'Tutorial': (context, game) {
+            return Center(
+              child: AlertDialog(
+                title: const Text(
+                  "Guideline",
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                content: const SingleChildScrollView(
+                  child: Text(
+                    """
+Welcome to Cooking Game!
+
+🎮 How to Play:
+1. Click "shop" on the top right to buy ingredients, you can pause the game. 
+2. Click chilli and garlic to chop them. 
+3. Make sure you click the targeted item first before you click the ingredients.
+4. Put chopped chilli, garlic and oil into the pan. 
+5. Then click belacan, then midin, then add sugar and salt. 
+6. Now click the plate first and click rice, then click plate and click cooked midin. 
+7. Click any NPC first then click their requested item. 
+8. Rinse and repeat.
+9. Have fun.
+
+🍳 Cooking:
+• Put the correct ingredients into the pan.
+• Wait until the food is completed.
+• Serve the finished dish to the NPC.
+
+👥 Customers:
+• Satisfy customers before they leave.
+• If too many customers are unhappy, the round will fail.
+
+💰 Money:
+• Earn money by successfully serving customers.
+• Use money to buy useful items from the shop.
+
+🏆 Round Progress:
+• Complete the round requirements to unlock the next round.
+
+Good luck and have fun cooking!
+              """,
+                    style: TextStyle(
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () {
+                      final g = game as CookingGame;
+
+                      g.overlays.remove('Tutorial');
+                      g.resumeEngine();
+                    },
+                    child: const Text(
+                      "Start Game",
+                      style: TextStyle(
+                        color: Colors.green,
+                      ),
+                    ),
+                  ),
+                ],
+              )
             );
           },
         },
